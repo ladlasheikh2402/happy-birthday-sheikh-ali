@@ -1,4 +1,4 @@
-const CACHE = 'happy-birthday-sheikh-ali-v1';
+const CACHE = 'happy-birthday-sheikh-ali-v2';
 const ASSETS = [
   '/',
   '/index.html',
