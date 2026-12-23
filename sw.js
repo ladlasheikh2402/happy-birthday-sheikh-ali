@@ -1,59 +1,78 @@
-const CACHE = 'happy-birthday-sheikh-ali-v3';
-const ASSETS = [
+/* ═══════════════════════════════════════════════════════
+   HAPPY BIRTHDAY SHEIKH ALI — SERVICE WORKER  (sw.js)
+   Ladla Sheikh web jaisa: precache + offline fallback.
+═══════════════════════════════════════════════════════ */
+
+const CACHE_NAME = 'happy-birthday-sheikh-ali-v4';
+
+const CACHE_FILES = [
   '/',
   '/index.html',
   '/manifest.json',
   '/sheikh-ali.jpg',
   '/birthday-qr.png',
-  '/birthday-qr-card.png'
+  '/birthday-qr-card.png',
+  '/favicon-16x16.png',
+  '/favicon-32x32.png',
+  '/apple-touch-icon.png',
+  '/web-app-manifest-192x192.png',
+  '/web-app-manifest-512x512.png'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => Promise.allSettled(ASSETS.map((url) => cache.add(url))))
-      .then(() => self.skipWaiting())
+/* ── INSTALL: cache all files ── */
+self.addEventListener('install', function (e) {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      /* aik file miss ho to poora install fail na ho */
+      return Promise.allSettled(CACHE_FILES.map(function (f) { return cache.add(f); }));
+    })
   );
+  self.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
+/* ── ACTIVATE: remove old caches ── */
+self.addEventListener('activate', function (e) {
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(
+        keys
+          .filter(function (key) { return key !== CACHE_NAME; })
+          .map(function (key) { return caches.delete(key); })
+      );
+    })
   );
+  self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+/* ── FETCH: serve from cache, fallback to network ── */
+self.addEventListener('fetch', function (e) {
+  if (e.request.method !== 'GET') return;
+  if (e.request.url.startsWith('chrome-extension')) return;
 
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
-          return response;
-        })
-        .catch(() => caches.match('/index.html'))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+  e.respondWith(
+    caches.match(e.request).then(function (cached) {
+      if (cached) {
+        fetch(e.request).then(function (response) {
+          if (response && response.status === 200) {
+            caches.open(CACHE_NAME).then(function (cache) {
+              cache.put(e.request, response);
+            });
           }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
+        }).catch(function () {});
+        return cached;
+      }
+
+      return fetch(e.request).then(function (response) {
+        if (!response || response.status !== 200) return response;
+
+        var responseClone = response.clone();
+        caches.open(CACHE_NAME).then(function (cache) {
+          cache.put(e.request, responseClone);
+        });
+        return response;
+      }).catch(function () {
+        return caches.match('/index.html');
+      });
     })
   );
 });

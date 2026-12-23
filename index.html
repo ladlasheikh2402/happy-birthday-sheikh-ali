@@ -6,9 +6,10 @@
 <title>Happy Birthday Sheikh Ali 🎂 | Ladla Sheikh</title>
 <meta name="description" content="Happy Birthday to Sheikh Ali Ahmad (Ladla Sheikh) — 24 December. A premium birthday surprise.">
 <meta name="theme-color" content="#001133">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/jpeg" href="/sheikh-ali.jpg">
-<link rel="apple-touch-icon" href="/sheikh-ali.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -708,12 +709,17 @@ function updateSongBtn(){
 .pwa-later{width:100%;margin-top:10px;cursor:pointer;border-radius:12px;padding:12px 18px;font-family:Poppins,sans-serif;font-size:.9rem;font-weight:600;color:#eef3ff;background:transparent;border:1px solid rgba(255,255,255,.28)}
 .pwa-later:hover{border-color:#FFC94D;color:#FFC94D}
 .pwa-note{margin-top:13px;font-size:.72rem;font-style:italic;color:#93a7d8;line-height:1.5}
-.pwa-manual{display:none;margin-top:12px;font-size:.8rem;color:#FFC94D;line-height:1.6}
-.pwa-manual.show{display:block}
+.pwa-x{position:absolute;top:10px;right:12px;z-index:2;width:34px;height:34px;border:0;border-radius:50%;cursor:pointer;background:rgba(255,255,255,.08);color:#fff;font-size:1.25rem;line-height:1}
+.pwa-x:hover{background:rgba(255,51,136,.35)}
+.pwa-manual{margin-top:12px;padding:11px 12px;border:1px solid rgba(255,201,77,.35);border-radius:10px;background:rgba(255,201,77,.07);font-size:.8rem;color:#ffe1a1;line-height:1.6;text-align:left}
+.pwa-manual[hidden]{display:none!important}
+.pwa-legal{margin-top:12px;font-size:.7rem;font-style:italic;color:#93a7d8;line-height:1.5}
+.pwa-foot{margin-top:7px;font-size:.72rem;font-weight:700;letter-spacing:.08em;color:#b9c9f2}
 @media(max-width:480px){.pwa-card{padding:22px 18px 18px}.pwa-logo{width:80px;height:80px}}
 </style>
 <div class="pwa-pop" id="pwaPop" role="dialog" aria-modal="true" aria-labelledby="pwaTitle" aria-hidden="true">
   <div class="pwa-card">
+    <button class="pwa-x" id="pwaX" type="button" aria-label="Close">&times;</button>
     <div class="pwa-brand">✦ LADLA SHEIKH</div>
     <div class="pwa-logo"><img src="sheikh-ali.jpg" alt="Sheikh Ali"><span class="pwa-badge">↓</span></div>
     <div class="pwa-eyebrow">BIRTHDAY SPECIAL</div>
@@ -726,97 +732,118 @@ function updateSongBtn(){
     </div>
     <button class="pwa-install" id="pwaInstall" type="button">Install App</button>
     <button class="pwa-later" id="pwaLater" type="button">Maybe Later</button>
-    <p class="pwa-manual" id="pwaManual">Browser menu (⋮) kholein → <b>Install app</b> / <b>Add to Home screen</b> tap karein.</p>
-    <p class="pwa-note">Free hai — koi signup nahi, bas aik tap mein install.</p>
+    <div class="pwa-manual" id="pwaIos" hidden><b>iPhone / iPad:</b><br>1. Tap <b>Share</b> (the square with an arrow) in Safari.<br>2. Tap <b>Add to Home Screen</b>, then <b>Add</b>.</div>
+    <div class="pwa-manual" id="pwaManual" hidden><b>Install from your browser:</b><br>1. Open the browser menu (<b>⋮</b> or <b>☰</b>).<br>2. Choose <b>Install app</b> or <b>Add to Home Screen</b>.<br>3. Confirm <b>Add</b> / <b>Install</b>.</div>
+    <p class="pwa-legal">Tapping Install opens Chrome's official install popup — that is where the app actually installs.</p>
+    <div class="pwa-foot">🔒 100% free · No account needed</div>
   </div>
 </div>
 <script>
+/* ── install popup — Ladla Sheikh web jaisa function ──
+   Visit rule (final): app installed NA ho to popup loads 1-2 show,
+   3-6 hide, 7-8 show, 9-12 hide, repeat. Installed => kabhi nahi.
+   "Maybe later" 7 din snooze. Once per session.
+   Popup sirf beforeinstallprompt par NAHI rukta: Chrome wo event
+   kabhi kabhi nahi bhejta, is liye har platform par 6s fallback
+   bhi hai — manual steps tab show hotay hain, aur event baad mein
+   aye to button Install app ban jata hai.
+   Keys fresh v2 hain taake cycle aik dafa fresh shuru ho. */
 (function(){
-  /* Purani cycle/snooze/session settings saaf — popup ab har visit ayega jab tak install na ho */
+  /* purani har-visit wali settings saaf */
   try{
-    ['hb_pwa_cycle_v1','hb_pwa_dismissed_v1','hb_pwa_shown_session','hb_pwa_installed'].forEach(function(k){
+    ['hb_pwa_cycle_v1','hb_pwa_dismissed_v1','hb_pwa_shown_session','hb_pwa_installed','hb_pwa_installed_v2'].forEach(function(k){
       localStorage.removeItem(k); sessionStorage.removeItem(k);
     });
   }catch(e){}
+
+  /* service worker — Ladla web ki tarah load par register */
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('/sw.js').then(function(reg){ if(reg.update) reg.update(); }).catch(function(){});
+    var registerSW=function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); };
+    if(document.readyState==='complete') registerSW();
+    else window.addEventListener('load',registerSW);
   }
-  var pop=document.getElementById('pwaPop'),
-      installBtn=document.getElementById('pwaInstall'),
-      laterBtn=document.getElementById('pwaLater'),
-      manual=document.getElementById('pwaManual'),
-      deferred=null, shown=false, promptWaiter=null;
-  var INSTALLED_KEY='hb_pwa_installed_v2';
-  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
-  if(isIOS){
-    manual.innerHTML='Safari mein <b>Share</b> button dabayein \u2192 <b>Add to Home Screen</b> tap karein \u2192 <b>Add</b>.';
+
+  var dip=null;
+  var standalone=(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  var modal=document.getElementById('pwaPop');
+  if(!modal) return;
+
+  function store(k,v){
+    try{
+      if(v===undefined) return localStorage.getItem(k);
+      if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v);
+    }catch(e){ return null; }
   }
-  function installed(){
-    if(matchMedia('(display-mode: standalone)').matches || navigator.standalone===true) return true;
-    try{ return localStorage.getItem(INSTALLED_KEY)==='1'; }catch(e){ return false; }
+  function installedFlag(){ return store('hb_installed')==='1'; }
+  function dismissed(){ return Date.now() - (+store('hb_install_dismissed_v2') || 0) < 6048e5; }
+
+  var visits=0;
+  if(!standalone && !installedFlag()){
+    visits=(parseInt(store('hb_install_visits_v2') || '0',10) || 0) + 1;
+    store('hb_install_visits_v2',String(visits));
   }
-  function markInstalled(){
-    try{ localStorage.setItem(INSTALLED_KEY,'1'); }catch(e){}
-    hide();
+
+  function refreshInstallBtn(){
+    var manual=ios || !dip;
+    document.getElementById('pwaIos').hidden=!ios;
+    document.getElementById('pwaManual').hidden=!(manual && !ios);
+    document.getElementById('pwaInstall').innerHTML=manual ? 'Got it' : '<span aria-hidden="true">↓</span> <span>Install app</span>';
   }
-  if(navigator.getInstalledRelatedApps){
-    navigator.getInstalledRelatedApps().then(function(apps){
-      if(apps && apps.length) markInstalled();
-    }).catch(function(){});
-  }
-  function show(){
-    if(shown||installed()) return;
-    shown=true;
-    pop.classList.add('show');pop.setAttribute('aria-hidden','false');
-  }
-  function hide(){pop.classList.remove('show');pop.setAttribute('aria-hidden','true');}
-  window.__lsShowInstall=function(){shown=false;show();};
-  addEventListener('beforeinstallprompt',function(e){
-    e.preventDefault();deferred=e;
-    manual.classList.remove('show');
-    installBtn.disabled=false;installBtn.textContent='Install App';
-    if(promptWaiter){var w=promptWaiter;promptWaiter=null;w(deferred);}
-  });
-  addEventListener('appinstalled',markInstalled);
-  function waitForPrompt(ms){
-    if(deferred) return Promise.resolve(deferred);
-    return new Promise(function(resolve){
-      var done=false;
-      promptWaiter=function(ev){ if(!done){done=true;resolve(ev);} };
-      setTimeout(function(){ if(!done){done=true;promptWaiter=null;resolve(null);} },ms);
-    });
-  }
-  installBtn.addEventListener('click',async function(){
-    if(installed()){hide();return;}
-    installBtn.disabled=true;
-    installBtn.textContent=deferred?'Install Ho Raha Hai\u2026':'Install Ready Ho Raha Hai\u2026';
-    var ev=deferred || await waitForPrompt(6000);
-    if(ev){
-      try{
-        ev.prompt();
-        var choice=await ev.userChoice;
-        deferred=null;
-        if(choice&&choice.outcome==='accepted'){markInstalled();return;}
-        manual.classList.add('show');
-      }catch(e){
-        deferred=null;
-        manual.classList.add('show');
-      }
-    }else{
-      /* Browser direct prompt nahi de raha (iOS / pehli visit) — sahi manual tareeqa dikhao, popup band na karo */
-      manual.classList.add('show');
+  function openModal(force){
+    if(!force){
+      if(standalone || installedFlag()) return;
+      if(((visits-1) % 6) >= 2) return; /* loads 1-2 show, 3-6 hide... */
+      if(dismissed()) return;
+      try{ if(sessionStorage.getItem('hb_pwa_shown')) return; }catch(e){}
     }
-    installBtn.disabled=false;
-    installBtn.textContent='Install App';
-  });
-  /* Maybe Later sirf is bar band karega — agli visit/reload par popup phir ayega */
-  laterBtn.addEventListener('click',hide);
-  pop.addEventListener('click',function(e){if(e.target===pop)hide();});
-  if(!installed()){
-    var gift=document.getElementById('openGift');
-    if(gift){gift.addEventListener('click',function(){setTimeout(show,1400);},{once:true});}
-    setTimeout(show,6000); /* fallback agar surprise abhi na khula ho */
+    try{ sessionStorage.setItem('hb_pwa_shown','1'); }catch(e){}
+    refreshInstallBtn();
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden','false');
   }
+  function closeModal(){
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden','true');
+  }
+  /* Manual bypass: cycle/snooze ignore kar ke popup (testing bhi) */
+  window.__lsShowInstall=function(){
+    try{ sessionStorage.removeItem('hb_pwa_shown'); }catch(e){}
+    store('hb_install_dismissed_v2',null);
+    openModal(true);
+  };
+  document.getElementById('pwaLater').addEventListener('click',function(){
+    store('hb_install_dismissed_v2',String(Date.now()));
+    closeModal();
+  });
+  document.getElementById('pwaX').addEventListener('click',closeModal);
+  modal.addEventListener('click',function(e){ if(e.target===modal) closeModal(); });
+  document.getElementById('pwaInstall').addEventListener('click',function(){
+    if(ios || !dip){ closeModal(); return; }
+    var p=dip; dip=null;
+    closeModal();
+    try{ p.prompt(); }catch(e){ /* prompt unavailable — browser menu still works */ }
+  });
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();
+    dip=e;
+    /* popup manual mode mein pehlay khul chuka ho to asal Install
+       button laga do, manual steps hata do */
+    if(modal.classList.contains('show')) refreshInstallBtn();
+    else setTimeout(function(){ openModal(false); },1200);
+  });
+  /* Fallback har platform par: beforeinstallprompt na aye tab bhi
+     cycle walay loads (1-2, 7-8...) par popup manual steps ke sath
+     show ho. Birthday surprise khulay to us ke baad bhi try karo. */
+  if(!standalone){
+    setTimeout(function(){ openModal(false); },6000);
+    var gift=document.getElementById('openGift');
+    if(gift) gift.addEventListener('click',function(){ setTimeout(function(){ openModal(false); },1400); },{once:true});
+  }
+  window.addEventListener('appinstalled',function(){
+    store('hb_installed','1');
+    closeModal();
+  });
 })();
 </script>
 </body>
