@@ -704,6 +704,7 @@ function updateSongBtn(){
 .pwa-install{position:relative;width:100%;border:0;cursor:pointer;border-radius:12px;padding:15px 18px;font-family:Poppins,sans-serif;font-size:.95rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,#FF3388,#ff9d2e,#FF3388);background-size:200% 100%;box-shadow:0 14px 34px rgba(255,51,136,.42);overflow:hidden;animation:pwaShine 2.6s linear infinite}
 .pwa-install::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:pwaSweep 2.2s ease-in-out infinite}
 @keyframes pwaSweep{60%,100%{left:125%}}
+.pwa-install:disabled{opacity:.75;cursor:wait}
 .pwa-later{width:100%;margin-top:10px;cursor:pointer;border-radius:12px;padding:12px 18px;font-family:Poppins,sans-serif;font-size:.9rem;font-weight:600;color:#eef3ff;background:transparent;border:1px solid rgba(255,255,255,.28)}
 .pwa-later:hover{border-color:#FFC94D;color:#FFC94D}
 .pwa-note{margin-top:13px;font-size:.72rem;font-style:italic;color:#93a7d8;line-height:1.5}
@@ -731,62 +732,90 @@ function updateSongBtn(){
 </div>
 <script>
 (function(){
+  /* Purani cycle/snooze/session settings saaf — popup ab har visit ayega jab tak install na ho */
+  try{
+    ['hb_pwa_cycle_v1','hb_pwa_dismissed_v1','hb_pwa_shown_session','hb_pwa_installed'].forEach(function(k){
+      localStorage.removeItem(k); sessionStorage.removeItem(k);
+    });
+  }catch(e){}
   if('serviceWorker' in navigator){
-    addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});
+    navigator.serviceWorker.register('/sw.js').then(function(reg){ if(reg.update) reg.update(); }).catch(function(){});
   }
   var pop=document.getElementById('pwaPop'),
       installBtn=document.getElementById('pwaInstall'),
       laterBtn=document.getElementById('pwaLater'),
       manual=document.getElementById('pwaManual'),
-      deferred=null, shown=false;
-  var KEY='hb_pwa_cycle_v1', DISMISS='hb_pwa_dismissed_v1', SESSION='hb_pwa_shown_session';
+      deferred=null, shown=false, promptWaiter=null;
+  var INSTALLED_KEY='hb_pwa_installed_v2';
+  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(isIOS){
+    manual.innerHTML='Safari mein <b>Share</b> button dabayein \u2192 <b>Add to Home Screen</b> tap karein \u2192 <b>Add</b>.';
+  }
   function installed(){
-    return matchMedia('(display-mode: standalone)').matches || navigator.standalone===true || localStorage.getItem('hb_pwa_installed')==='1';
+    if(matchMedia('(display-mode: standalone)').matches || navigator.standalone===true) return true;
+    try{ return localStorage.getItem(INSTALLED_KEY)==='1'; }catch(e){ return false; }
   }
-  function eligible(){
-    if(installed()) return false;
-    if(sessionStorage.getItem(SESSION)) return false;
-    var dismissed=+localStorage.getItem(DISMISS)||0;
-    if(dismissed && Date.now()-dismissed < 7*24*60*60*1000) return false;
-    var load=(+localStorage.getItem(KEY)||0)+1;
-    localStorage.setItem(KEY,String(load));
-    var pos=((load-1)%6)+1; /* 2 show / 4 hide repeat */
-    return pos<=2;
+  function markInstalled(){
+    try{ localStorage.setItem(INSTALLED_KEY,'1'); }catch(e){}
+    hide();
   }
-  var canShow=eligible();
+  if(navigator.getInstalledRelatedApps){
+    navigator.getInstalledRelatedApps().then(function(apps){
+      if(apps && apps.length) markInstalled();
+    }).catch(function(){});
+  }
   function show(){
     if(shown||installed()) return;
     shown=true;
-    sessionStorage.setItem(SESSION,'1');
     pop.classList.add('show');pop.setAttribute('aria-hidden','false');
   }
   function hide(){pop.classList.remove('show');pop.setAttribute('aria-hidden','true');}
   window.__lsShowInstall=function(){shown=false;show();};
   addEventListener('beforeinstallprompt',function(e){
-    e.preventDefault();deferred=e;manual.classList.remove('show');
+    e.preventDefault();deferred=e;
+    manual.classList.remove('show');
+    installBtn.disabled=false;installBtn.textContent='Install App';
+    if(promptWaiter){var w=promptWaiter;promptWaiter=null;w(deferred);}
   });
-  addEventListener('appinstalled',function(){
-    localStorage.setItem('hb_pwa_installed','1');hide();
-  });
+  addEventListener('appinstalled',markInstalled);
+  function waitForPrompt(ms){
+    if(deferred) return Promise.resolve(deferred);
+    return new Promise(function(resolve){
+      var done=false;
+      promptWaiter=function(ev){ if(!done){done=true;resolve(ev);} };
+      setTimeout(function(){ if(!done){done=true;promptWaiter=null;resolve(null);} },ms);
+    });
+  }
   installBtn.addEventListener('click',async function(){
-    if(deferred){
-      deferred.prompt();
-      try{var choice=await deferred.userChoice;
-        if(choice&&choice.outcome==='accepted'){localStorage.setItem('hb_pwa_installed','1');hide();}
-      }catch(e){}
-      deferred=null;
+    if(installed()){hide();return;}
+    installBtn.disabled=true;
+    installBtn.textContent=deferred?'Install Ho Raha Hai\u2026':'Install Ready Ho Raha Hai\u2026';
+    var ev=deferred || await waitForPrompt(6000);
+    if(ev){
+      try{
+        ev.prompt();
+        var choice=await ev.userChoice;
+        deferred=null;
+        if(choice&&choice.outcome==='accepted'){markInstalled();return;}
+        manual.classList.add('show');
+      }catch(e){
+        deferred=null;
+        manual.classList.add('show');
+      }
     }else{
+      /* Browser direct prompt nahi de raha (iOS / pehli visit) — sahi manual tareeqa dikhao, popup band na karo */
       manual.classList.add('show');
     }
+    installBtn.disabled=false;
+    installBtn.textContent='Install App';
   });
-  laterBtn.addEventListener('click',function(){
-    localStorage.setItem(DISMISS,String(Date.now()));hide();
-  });
-  pop.addEventListener('click',function(e){if(e.target===pop)laterBtn.click();});
-  if(canShow){
+  /* Maybe Later sirf is bar band karega — agli visit/reload par popup phir ayega */
+  laterBtn.addEventListener('click',hide);
+  pop.addEventListener('click',function(e){if(e.target===pop)hide();});
+  if(!installed()){
     var gift=document.getElementById('openGift');
-    if(gift){gift.addEventListener('click',function(){setTimeout(show,1600);},{once:true});}
-    setTimeout(show,9000); /* fallback agar surprise abhi na khula ho */
+    if(gift){gift.addEventListener('click',function(){setTimeout(show,1400);},{once:true});}
+    setTimeout(show,6000); /* fallback agar surprise abhi na khula ho */
   }
 })();
 </script>
