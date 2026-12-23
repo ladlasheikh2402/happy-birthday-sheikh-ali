@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Happy Birthday Sheikh Ali 🎂 | Ladla Sheikh</title>
 <meta name="description" content="Happy Birthday to Sheikh Ali Ahmad (Ladla Sheikh) — 24 December. A premium birthday surprise.">
+<meta name="theme-color" content="#001133">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/jpeg" href="/sheikh-ali.jpg">
+<link rel="apple-touch-icon" href="/sheikh-ali.jpg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sheikh Ali">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&family=Great+Vibes&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
@@ -671,6 +679,116 @@ function updateSongBtn(){
   document.getElementById('songBtn').classList.toggle('playing',songPlaying);
   document.getElementById('songLabel').textContent=songPlaying?'Song Band Karo':'Birthday Song';
 }
+</script>
+<!-- PWA install popup (no header / extra install button) -->
+<style>
+.pwa-pop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,2,12,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .35s ease}
+.pwa-pop.show{opacity:1;pointer-events:auto}
+.pwa-card{position:relative;width:min(392px,100%);border-radius:6px;padding:26px 24px 22px;text-align:center;color:#fff;overflow:hidden;background:linear-gradient(160deg,#001133 0%,#000a24 58%,#16051f 100%);border:1px solid rgba(255,201,77,.45);box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 44px rgba(255,51,136,.28);transform:translateY(18px) scale(.97);transition:transform .4s cubic-bezier(.2,.9,.25,1.2)}
+.pwa-pop.show .pwa-card{transform:none}
+.pwa-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#FF3388,#FFC94D,#ff9d2e,#FF3388);background-size:200% 100%;animation:pwaShine 2.6s linear infinite}
+.pwa-card::after{content:"";position:absolute;inset:7px;border:1px solid rgba(255,255,255,.14);border-radius:4px;pointer-events:none}
+@keyframes pwaShine{to{background-position:200% 0}}
+.pwa-brand{font-family:Orbitron,Poppins,sans-serif;font-size:.72rem;font-weight:800;letter-spacing:.28em;color:#FFC94D}
+.pwa-logo{position:relative;width:92px;height:92px;margin:16px auto 6px;animation:pwaFloat 3s ease-in-out infinite}
+@keyframes pwaFloat{50%{transform:translateY(-6px)}}
+.pwa-logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid #FFC94D;box-shadow:0 0 0 5px rgba(255,51,136,.35),0 14px 34px rgba(0,0,0,.55)}
+.pwa-badge{position:absolute;right:-4px;bottom:-2px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#FF3388,#ff9d2e);color:#fff;font-size:1rem;font-weight:800;box-shadow:0 8px 20px rgba(255,51,136,.55)}
+.pwa-eyebrow{margin-top:10px;font-size:.68rem;font-weight:700;letter-spacing:.3em;color:#ff7ab0}
+.pwa-card h3{margin:6px 0 4px;font-size:1.45rem;line-height:1.2;font-weight:800}
+.pwa-card h3 em{font-style:italic;background:linear-gradient(90deg,#FF3388,#FFC94D);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pwa-sub{font-size:.86rem;color:#b9c9f2;line-height:1.55}
+.pwa-benefits{display:grid;gap:9px;margin:18px 0;text-align:left}
+.pwa-benefits span{display:flex;gap:10px;align-items:center;font-size:.86rem;color:#eef3ff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px}
+.pwa-benefits b{color:#FFC94D}
+.pwa-install{position:relative;width:100%;border:0;cursor:pointer;border-radius:12px;padding:15px 18px;font-family:Poppins,sans-serif;font-size:.95rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,#FF3388,#ff9d2e,#FF3388);background-size:200% 100%;box-shadow:0 14px 34px rgba(255,51,136,.42);overflow:hidden;animation:pwaShine 2.6s linear infinite}
+.pwa-install::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:pwaSweep 2.2s ease-in-out infinite}
+@keyframes pwaSweep{60%,100%{left:125%}}
+.pwa-later{width:100%;margin-top:10px;cursor:pointer;border-radius:12px;padding:12px 18px;font-family:Poppins,sans-serif;font-size:.9rem;font-weight:600;color:#eef3ff;background:transparent;border:1px solid rgba(255,255,255,.28)}
+.pwa-later:hover{border-color:#FFC94D;color:#FFC94D}
+.pwa-note{margin-top:13px;font-size:.72rem;font-style:italic;color:#93a7d8;line-height:1.5}
+.pwa-manual{display:none;margin-top:12px;font-size:.8rem;color:#FFC94D;line-height:1.6}
+.pwa-manual.show{display:block}
+@media(max-width:480px){.pwa-card{padding:22px 18px 18px}.pwa-logo{width:80px;height:80px}}
+</style>
+<div class="pwa-pop" id="pwaPop" role="dialog" aria-modal="true" aria-labelledby="pwaTitle" aria-hidden="true">
+  <div class="pwa-card">
+    <div class="pwa-brand">✦ LADLA SHEIKH</div>
+    <div class="pwa-logo"><img src="sheikh-ali.jpg" alt="Sheikh Ali"><span class="pwa-badge">↓</span></div>
+    <div class="pwa-eyebrow">BIRTHDAY SPECIAL</div>
+    <h3 id="pwaTitle">Install <em>Birthday App</em></h3>
+    <p class="pwa-sub">Sheikh Ali ki birthday website ab app ki tarah phone par install kar lein.</p>
+    <div class="pwa-benefits">
+      <span><b>🎂</b> Birthday surprise aik tap par</span>
+      <span><b>⚡</b> Fast open, full-screen premium feel</span>
+      <span><b>📱</b> Home screen par Sheikh Ali ki photo ke sath</span>
+    </div>
+    <button class="pwa-install" id="pwaInstall" type="button">Install App</button>
+    <button class="pwa-later" id="pwaLater" type="button">Maybe Later</button>
+    <p class="pwa-manual" id="pwaManual">Browser menu (⋮) kholein → <b>Install app</b> / <b>Add to Home screen</b> tap karein.</p>
+    <p class="pwa-note">Free hai — koi signup nahi, bas aik tap mein install.</p>
+  </div>
+</div>
+<script>
+(function(){
+  if('serviceWorker' in navigator){
+    addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});
+  }
+  var pop=document.getElementById('pwaPop'),
+      installBtn=document.getElementById('pwaInstall'),
+      laterBtn=document.getElementById('pwaLater'),
+      manual=document.getElementById('pwaManual'),
+      deferred=null, shown=false;
+  var KEY='hb_pwa_cycle_v1', DISMISS='hb_pwa_dismissed_v1', SESSION='hb_pwa_shown_session';
+  function installed(){
+    return matchMedia('(display-mode: standalone)').matches || navigator.standalone===true || localStorage.getItem('hb_pwa_installed')==='1';
+  }
+  function eligible(){
+    if(installed()) return false;
+    if(sessionStorage.getItem(SESSION)) return false;
+    var dismissed=+localStorage.getItem(DISMISS)||0;
+    if(dismissed && Date.now()-dismissed < 7*24*60*60*1000) return false;
+    var load=(+localStorage.getItem(KEY)||0)+1;
+    localStorage.setItem(KEY,String(load));
+    var pos=((load-1)%6)+1; /* 2 show / 4 hide repeat */
+    return pos<=2;
+  }
+  var canShow=eligible();
+  function show(){
+    if(shown||installed()) return;
+    shown=true;
+    sessionStorage.setItem(SESSION,'1');
+    pop.classList.add('show');pop.setAttribute('aria-hidden','false');
+  }
+  function hide(){pop.classList.remove('show');pop.setAttribute('aria-hidden','true');}
+  window.__lsShowInstall=function(){shown=false;show();};
+  addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();deferred=e;manual.classList.remove('show');
+  });
+  addEventListener('appinstalled',function(){
+    localStorage.setItem('hb_pwa_installed','1');hide();
+  });
+  installBtn.addEventListener('click',async function(){
+    if(deferred){
+      deferred.prompt();
+      try{var choice=await deferred.userChoice;
+        if(choice&&choice.outcome==='accepted'){localStorage.setItem('hb_pwa_installed','1');hide();}
+      }catch(e){}
+      deferred=null;
+    }else{
+      manual.classList.add('show');
+    }
+  });
+  laterBtn.addEventListener('click',function(){
+    localStorage.setItem(DISMISS,String(Date.now()));hide();
+  });
+  pop.addEventListener('click',function(e){if(e.target===pop)laterBtn.click();});
+  if(canShow){
+    var gift=document.getElementById('openGift');
+    if(gift){gift.addEventListener('click',function(){setTimeout(show,1600);},{once:true});}
+    setTimeout(show,9000); /* fallback agar surprise abhi na khula ho */
+  }
+})();
 </script>
 </body>
 </html>
